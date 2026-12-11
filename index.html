@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>A7MED EHAB AI</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#07070d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5ff;--panel:#fff;--text:#14122b;--muted:#6b6a85;--line:#e1def5;--user:#5b4bff;--bot:#ecebff;--a1:#2f6bff;--a2:#8b3dff}
+:root[data-theme=dark]{--bg:#07070d;--panel:#10101c;--text:#ecebff;--muted:#8d8ca8;--line:#23223a;--bot:#17172a}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.grad{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
+.app{display:flex;height:100%}
+aside{width:270px;background:var(--panel);border-inline-end:1px solid var(--line);display:flex;flex-direction:column;gap:10px;padding:14px;position:fixed;inset-block:0;inset-inline-start:0;z-index:20;transform:translateX(100%);transition:.25s}
+aside.open{transform:none}
+#list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.it{padding:10px;border-radius:10px;text-align:start;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it.act{background:var(--bot);color:var(--text)}
+.b2{padding:10px;border:1px solid var(--line);border-radius:10px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:700}
+#msgs{flex:1;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:10px 14px;border-radius:16px;line-height:1.7;white-space:pre-wrap;word-wrap:break-word}
+.u{align-self:flex-start;background:var(--user);color:#fff}
+.b{align-self:flex-end;background:var(--bot)}
+pre{direction:ltr;text-align:left;background:#0d0d1a;color:#e6e6ff;padding:10px;border-radius:10px;overflow-x:auto;white-space:pre;margin:8px 0;font-size:.85em}
+.empty{margin:auto;text-align:center;color:var(--muted)}
+form{display:flex;gap:8px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}
+textarea{flex:1;resize:none;max-height:120px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;outline:none}
+#send{width:46px;border-radius:14px}
+.modal{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.card{background:var(--panel);border-radius:16px;padding:18px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+.card input{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+#scrim{position:fixed;inset:0;background:#0007;z-index:15;display:none}#scrim.on{display:block}
+@media(min-width:800px){aside{position:static;transform:none}#scrim{display:none!important}#menu{display:none}}
+</style>
+</head>
+<body>
+<div id="scrim"></div>
+<div class="app">
+<aside id="side">
+  <b style="font-family:Arial">A7MED EHAB AI</b>
+  <button class="grad b2" id="new">＋ محادثة جديدة</button>
+  <div id="list"></div>
+  <button class="b2" id="theme">🌓 الوضع الليلي</button>
+  <button class="b2" id="setBtn">⚙️ الإعدادات</button>
+</aside>
+<main>
+  <header><button id="menu">☰</button><span style="font-family:Arial">A7MED EHAB AI</span></header>
+  <div id="msgs"></div>
+  <form id="f"><textarea id="inp" rows="1" placeholder="اكتب رسالتك..."></textarea><button id="send" class="grad">➤</button></form>
+</main>
+</div>
+<div class="modal" id="modal"><div class="card">
+  <h3 style="margin:0">الإعدادات</h3>
+  <input id="uname" placeholder="اسمك">
+  <input id="code" placeholder="كود الدخول (لو الخادم طالبه)">
+  <button class="grad b2" id="closeSet">حفظ</button>
+</div></div>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let S={chats:[],cur:null,dark:matchMedia("(prefers-color-scheme: dark)").matches,name:"",code:""};
+try{const v=localStorage.getItem("ae-ai");if(v)S=Object.assign(S,JSON.parse(v))}catch(e){}
+const save=()=>{try{localStorage.setItem("ae-ai",JSON.stringify(S))}catch(e){}};
+const cur=()=>S.chats.find(c=>c.id===S.cur);
+function theme(){document.documentElement.dataset.theme=S.dark?"dark":"light"}
+function fmt(el,t){ // يعرض كتل الأكواد بشكل منظم
+  el.textContent="";
+  t.split(/```/).forEach((p,i)=>{
+    if(i%2){const pre=document.createElement("pre");pre.textContent=p.replace(/^\w*\n/,"");el.appendChild(pre)}
+    else if(p)el.appendChild(document.createTextNode(p));
+  });
+}
+function add(r,t){const d=document.createElement("div");d.className="m "+r;fmt(d,t);$("#msgs").appendChild(d);$("#msgs").scrollTop=1e9;return d}
+function render(){
+  $("#list").innerHTML="";
+  S.chats.forEach(c=>{const b=document.createElement("button");b.className="it"+(c.id===S.cur?" act":"");b.textContent=c.title;b.onclick=()=>{S.cur=c.id;save();render();side(0)};$("#list").appendChild(b)});
+  $("#msgs").innerHTML="";const c=cur();
+  if(!c||!c.msgs.length){const e=document.createElement("div");e.className="empty";e.textContent="أهلاً "+(S.name||"بيك")+"، اسألني أي حاجة";$("#msgs").appendChild(e)}
+  else c.msgs.forEach(m=>add(m.r,m.t));
+}
+function newChat(){const c={id:Date.now(),title:"محادثة جديدة",msgs:[]};S.chats.unshift(c);S.cur=c.id;save();render();side(0)}
+function side(o){$("#side").classList.toggle("open",!!o);$("#scrim").classList.toggle("on",!!o)}
+async function send(t){
+  t=t.trim();if(!t)return;if(!cur())newChat();
+  const c=cur();c.msgs.push({r:"u",t});if(c.title==="محادثة جديدة")c.title=t.slice(0,28);save();render();
+  add("b","...");let reply;
+  try{
+    const r=await fetch((window.APP_CONFIG.API_BASE||"")+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":S.code},body:JSON.stringify({messages:c.msgs.map(m=>({role:m.r==="u"?"user":"assistant",content:m.t}))})});
+    const j=await r.json();reply=j.reply||j.error||"حصل خطأ.";
+  }catch(e){reply="تعذر الاتصال بالخادم. اتأكد من النت."}
+  c.msgs.push({r:"b",t:reply});save();render();
+}
+$("#f").onsubmit=e=>{e.preventDefault();const v=$("#inp").value;$("#inp").value="";send(v)};
+$("#new").onclick=newChat;$("#menu").onclick=()=>side(1);$("#scrim").onclick=()=>side(0);
+$("#theme").onclick=()=>{S.dark=!S.dark;save();theme()};
+$("#setBtn").onclick=()=>{$("#uname").value=S.name;$("#code").value=S.code;$("#modal").classList.add("on")};
+$("#closeSet").onclick=()=>{S.name=$("#uname").value.trim();S.code=$("#code").value.trim();save();render();$("#modal").classList.remove("on")};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+theme();if(!cur())S.cur=S.chats[0]?S.chats[0].id:null;render();
+</script>
+</body>
+</html>
